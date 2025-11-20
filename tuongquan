@@ -1,0 +1,38 @@
+//@version=5
+indicator("So Sánh Tương Quan", shorttitle="TQ", overlay=false, format=format.price, precision=4)
+
+// --- PHẦN 1: CÁC ĐẦU VÀO (INPUTS) ---
+// Input để chọn ticker thứ hai (chỉ số hoặc cổ phiếu khác)
+sym_other = input.symbol("VNINDEX", "Ticker so sánh")
+// Input để chọn chu kỳ tính toán tương quan
+len = input.int(20, "Chu kỳ tính toán", minval=2)
+
+// --- PHẦN 2: LẤY DỮ LIỆU ---
+// Lấy giá đóng cửa của ticker trên biểu đồ (mặc định)
+price1 = close
+// Lấy giá đóng cửa của ticker được chọn trong cài đặt
+price2 = request.security(sym_other, timeframe.period, close)
+
+// --- PHẦN 3: TÍNH TOÁN ---
+// Tính hệ số tương quan
+correlation = ta.correlation(price1, price2, len)
+
+// --- PHẦN 4: HIỂN THỊ ---
+// Vẽ đường tương quan
+plot(correlation, "Hệ số tương quan", color=color.new(color.blue, 0))
+// Vẽ đường tham chiếu ở 0
+hline(0, "Đường 0", color=color.gray, linestyle=hline.style_dashed)
+// Vẽ các vùng để dễ quan sát
+hline(0.5, "Tương quan mạnh (+)", color=color.green, linestyle=hline.style_dotted)
+hline(-0.5, "Tương quan mạnh (-)", color=color.red, linestyle=hline.style_dotted)
+
+// --- PHẦN 5: GHI CHÚ VÀ MÀU NỀN (TÙY CHỌN NÂNG CAO) ---
+// Tạo một label hiển thị giá trị hiện tại
+if barstate.islast
+    label.new(bar_index, correlation, text="TQ: " + str.tostring(correlation, "#.####"), 
+              style=label.style_label_down, color=color.new(correlation > 0 ? color.green : color.red, 80), 
+              textcolor=color.white, size=size.normal)
+
+// Tô màu nền dựa trên độ tương quan
+bg_color = correlation > 0.5 ? color.new(color.green, 90) : correlation < -0.5 ? color.new(color.red, 90) : na
+bgcolor(bg_color, title="Màu nền tương quan")
